@@ -1,0 +1,46 @@
+# Step 1: Import libraries
+import pandas as pd
+from sklearn.metrics.pairwise import cosine_similarity
+
+# Step 2: Create sample dataset (User-Item matrix)
+data = {
+    'User': ['A', 'A', 'A', 'B', 'B', 'C', 'C', 'D'],
+    'Product': ['Laptop', 'Mobile', 'Headphones', 'Laptop', 'Headphones', 'Mobile', 'Charger', 'Laptop'],
+    'Rating': [5, 4, 3, 5, 4, 5, 3, 4]
+}
+
+df = pd.DataFrame(data)
+
+# Step 3: Create User-Product matrix
+user_product_matrix = df.pivot_table(index='User', columns='Product', values='Rating').fillna(0)
+
+print("User-Product Matrix:\n", user_product_matrix)
+
+# Step 4: Calculate similarity between users
+similarity = cosine_similarity(user_product_matrix)
+
+similarity_df = pd.DataFrame(similarity, index=user_product_matrix.index, columns=user_product_matrix.index)
+
+print("\nUser Similarity Matrix:\n", similarity_df)
+
+# Step 5: Recommendation function
+def recommend_products(user):
+    similar_users = similarity_df[user].sort_values(ascending=False)[1:]  # skip self
+
+    top_user = similar_users.index[0]
+
+    user_products = user_product_matrix.loc[user]
+    top_user_products = user_product_matrix.loc[top_user]
+  
+    recommendations = []
+
+    for product in user_product_matrix.columns:
+        if user_products[product] == 0 and top_user_products[product] > 0:
+            recommendations.append(product)
+
+    return recommendations
+
+# Step 6: Test recommendation
+user_name = 'A'
+print(f"\nRecommended products for User {user_name}:")
+print(recommend_products(user_name))
